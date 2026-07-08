@@ -14,14 +14,31 @@
       -webkit-font-smoothing: antialiased;
       background: #f0f2f5;
     }
+    /* Dark mode styles */
+    @media (prefers-color-scheme: dark) {
+      body { background: #0d1117; }
+      main { background: #161b22 !important; }
+      .text-gray-800 { color: #e6edf3; }
+      .text-gray-600 { color: #8b949e; }
+      .text-gray-400 { color: #6e7681; }
+      .border-gray-300 { border-color: #30363d; }
+      .border-gray-200 { border-color: #21262d; }
+    }
+    .dark body { background: #0d1117; }
+    .dark main { background: #161b22 !important; }
   </style>
 </head>
 <body>
   <div class="min-h-screen p-6">
     <!-- Header -->
-    <header class="max-w-4xl mx-auto mb-6">
-      <h1 class="text-3xl font-bold text-gray-800 mb-2">Task Dashboard</h1>
-      <p class="text-gray-600">จัดการงานของคุณอย่างมีประสิทธิภาพ</p>
+    <header class="max-w-4xl mx-auto mb-6 flex items-center justify-between">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Task Dashboard</h1>
+        <p class="text-gray-600">จัดการงานของคุณอย่างมีประสิทธิภาพ</p>
+      </div>
+      <button onclick="toggleDarkMode()" class="px-3 py-1 text-sm bg-gray-200 dark:bg-gray-700 rounded">
+        🌙
+      </button>
     </header>
 
     <!-- Main Card -->
@@ -74,14 +91,28 @@
   </div>
 
   <script>
-    // State
-    let tasks = [
-      { id: 1, text: 'ออกแบบหน้า Landing Page', completed: true },
-      { id: 2, text: 'ทำ API Login ให้ทำงาน', completed: false },
-      { id: 3, text: 'เขียน Unit Test สำหรับ UserService', completed: false },
-    ];
-    let currentFilter = 'all';
-    let nextId = 4;
+    // State - Load from localStorage
+    let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+    let currentFilter = localStorage.getItem('filter') || 'all';
+    let nextId = (tasks.length > 0 ? Math.max(...tasks.map(t => t.id)) : 0) + 1;
+
+    // Persistence
+    function saveState() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+      localStorage.setItem('filter', currentFilter);
+    }
+
+    // Dark mode
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('dark', isDark);
+    }
+
+    // Init dark mode from preference
+    if (localStorage.getItem('dark') === 'true' || 
+        (!('dark' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    }
 
     // Render
     function render() {
@@ -105,12 +136,20 @@
               ${task.text}
             </span>
           </div>
-          <button 
-            onclick="deleteTask(${task.id})"
-            class="text-gray-400 hover:text-red-600 transition"
-          >
-            🗑️
-          </button>
+          <div class="flex gap-1">
+            <button 
+              onclick="editTask(${task.id})"
+              class="text-gray-400 hover:text-blue-600 transition"
+            >
+              ✏️
+            </button>
+            <button 
+              onclick="deleteTask(${task.id})"
+              class="text-gray-400 hover:text-red-600 transition"
+            >
+              🗑️
+            </button>
+          </div>
         </li>
       `).join('') || '<li class="p-8 text-center text-gray-500">ยังไม่มีงาน</li>';
 
@@ -125,21 +164,35 @@
         tasks.push({ id: nextId++, text, completed: false });
         input.value = '';
         render();
+        saveState();
       }
     }
 
     function toggleTask(id) {
       tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
       render();
+      saveState();
     }
 
     function deleteTask(id) {
       tasks = tasks.filter(t => t.id !== id);
       render();
+      saveState();
+    }
+
+    function editTask(id) {
+      const task = tasks.find(t => t.id === id);
+      const newText = prompt('แก้ไขงาน:', task.text);
+      if (newText !== null && newText.trim()) {
+        task.text = newText.trim();
+        render();
+        saveState();
+      }
     }
 
     function filterTasks(filter) {
       currentFilter = filter;
+      localStorage.setItem('filter', filter);
       document.querySelectorAll('main button').forEach((btn, i) => {
         const isActive = i === ['all', 'active', 'completed'].indexOf(filter);
         btn.classList.toggle('text-blue-600', isActive);
@@ -152,6 +205,7 @@
     function clearCompleted() {
       tasks = tasks.filter(t => !t.completed);
       render();
+      saveState();
     }
 
     // Events
