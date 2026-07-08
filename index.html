@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Dashboard</title>
+  <meta name="description" content="Simple task management dashboard - HTML single page demo">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #f0f2f5;
+    }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen p-6">
+    <!-- Header -->
+    <header class="max-w-4xl mx-auto mb-6">
+      <h1 class="text-3xl font-bold text-gray-800 mb-2">Task Dashboard</h1>
+      <p class="text-gray-600">จัดการงานของคุณอย่างมีประสิทธิภาพ</p>
+    </header>
+
+    <!-- Main Card -->
+    <main class="max-w-4xl mx-auto bg-white rounded-lg shadow">
+      <!-- Input Form -->
+      <div class="p-4 border-b">
+        <div class="flex gap-2">
+          <input 
+            type="text" 
+            id="taskInput"
+            placeholder="เพิ่มงานใหม่..." 
+            class="flex-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+          <button 
+            onclick="addTask()"
+            class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+          >
+            เพิ่ม
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="flex border-b">
+        <button onclick="filterTasks('all')" class="flex-1 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600">ทั้งหมด</button>
+        <button onclick="filterTasks('active')" class="flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">ทำอยู่</button>
+        <button onclick="filterTasks('completed')" class="flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">เสร็จแล้ว</button>
+      </div>
+
+      <!-- Task List -->
+      <ul id="taskList" class="divide-y divide-gray-200">
+        <!-- Tasks will be inserted here -->
+      </ul>
+
+      <!-- Stats -->
+      <div id="stats" class="px-4 py-3 text-center text-sm text-gray-600 border-t">
+        ทั้งหมด <span id="totalCount">0</span> งาน
+      </div>
+    </main>
+
+    <!-- Delete All Button -->
+    <div class="max-w-4xl mx-auto mt-4 text-right">
+      <button 
+        onclick="clearCompleted()"
+        class="px-4 py-2 text-sm text-gray-600 hover:text-red-600 transition"
+      >
+        ลบงานที่เลือกแล้วทั้งหมด
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let tasks = [
+      { id: 1, text: 'ออกแบบหน้า Landing Page', completed: true },
+      { id: 2, text: 'ทำ API Login ให้ทำงาน', completed: false },
+      { id: 3, text: 'เขียน Unit Test สำหรับ UserService', completed: false },
+    ];
+    let currentFilter = 'all';
+    let nextId = 4;
+
+    // Render
+    function render() {
+      const list = document.getElementById('taskList');
+      const filtered = tasks.filter(t => {
+        if (currentFilter === 'active') return !t.completed;
+        if (currentFilter === 'completed') return t.completed;
+        return true;
+      });
+
+      list.innerHTML = filtered.map(task => `
+        <li class="p-4 flex items-center justify-between hover:bg-gray-50 transition">
+          <div class="flex items-center gap-3">
+            <input 
+              type="checkbox" 
+              ${task.completed ? 'checked' : ''}
+              onchange="toggleTask(${task.id})"
+              class="w-4 h-4 text-blue-600 rounded"
+            >
+            <span class="${task.completed ? 'line-through text-gray-400' : 'text-gray-800'}">
+              ${task.text}
+            </span>
+          </div>
+          <button 
+            onclick="deleteTask(${task.id})"
+            class="text-gray-400 hover:text-red-600 transition"
+          >
+            🗑️
+          </button>
+        </li>
+      `).join('') || '<li class="p-8 text-center text-gray-500">ยังไม่มีงาน</li>';
+
+      document.getElementById('totalCount').textContent = tasks.length;
+    }
+
+    // Actions
+    function addTask() {
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      if (text) {
+        tasks.push({ id: nextId++, text, completed: false });
+        input.value = '';
+        render();
+      }
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+      render();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      render();
+    }
+
+    function filterTasks(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('main button').forEach((btn, i) => {
+        const isActive = i === ['all', 'active', 'completed'].indexOf(filter);
+        btn.classList.toggle('text-blue-600', isActive);
+        btn.classList.toggle('border-b-2', isActive);
+        btn.classList.toggle('border-blue-600', isActive);
+      });
+      render();
+    }
+
+    function clearCompleted() {
+      tasks = tasks.filter(t => !t.completed);
+      render();
+    }
+
+    // Events
+    document.getElementById('taskInput').addEventListener('keypress', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>

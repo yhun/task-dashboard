@@ -1,0 +1,14 @@
+{
+  "name": "task-dashboard",
+  "version": "1.0.0",
+  "description": "Simple task management dashboard - HTML single page demo",
+  "main": "index.html",
+  "scripts": {
+    "dev": "start index.html",
+    "serve": "npx serve .",
+    "deploy": "npx wrangler pages deploy index.html"
+  },
+  "keywords": ["task", "dashboard", "tailwind", "html"],
+  "author": "KingNori_Seaweed",
+  "license": "MIT"
+}
