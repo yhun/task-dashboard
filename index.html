@@ -62,7 +62,7 @@
       </div>
 
       <!-- Filter Tabs -->
-      <div class="flex border-b">
+      <div id="filterTabs" class="flex border-b">
         <button onclick="filterTasks('all')" class="flex-1 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600">ทั้งหมด</button>
         <button onclick="filterTasks('active')" class="flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">ทำอยู่</button>
         <button onclick="filterTasks('completed')" class="flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">เสร็จแล้ว</button>
@@ -193,7 +193,7 @@
     function filterTasks(filter) {
       currentFilter = filter;
       localStorage.setItem('filter', filter);
-      document.querySelectorAll('main button').forEach((btn, i) => {
+      document.querySelectorAll('#filterTabs button').forEach((btn, i) => {
         const isActive = i === ['all', 'active', 'completed'].indexOf(filter);
         btn.classList.toggle('text-blue-600', isActive);
         btn.classList.toggle('border-b-2', isActive);
